@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#001935">
+<title>Tumblr Search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('tb_theme'))||'auto'}catch(e){}</script>
+<style>
+/* VOICE: quiet utility, Tumblr-native
+   IDEA: a dashboard column you can bookmark mid-scroll
+   PICTURE: the feed itself
+   COLOUR/TYPE: Tumblr navy, white cards, cyan accent; dark variant; Figtree
+   LAYOUT: one 640px column, sticky top bar, overlay viewer for linked posts */
+:root{--bg:#001935;--card:#fff;--ink:#121a26;--mute:#5d6b7d;--line:#e3e8ef;--top:#00132a;--chip:#eef3f8;--link:#0077b6;--acc:#00b8ff;--pink:#ff62ce}
+:root[data-theme=dark]{--bg:#0b0f16;--card:#171d27;--ink:#e4e9f0;--mute:#93a0b2;--line:#283243;--top:#0f141c;--chip:#242c39;--link:#6cc8ff}
+@media(prefers-color-scheme:dark){:root[data-theme=auto]{--bg:#0b0f16;--card:#171d27;--ink:#e4e9f0;--mute:#93a0b2;--line:#283243;--top:#0f141c;--chip:#242c39;--link:#6cc8ff}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:5;background:var(--top);border-bottom:1px solid #ffffff1a}
+.bar{max-width:640px;margin:auto;display:flex;align-items:center;gap:6px;padding:8px 12px}
+.bar h1{font-size:20px;margin:0 auto 0 0;font-weight:800}
+.tab{background:none;border:0;color:#ffffffb0;font:600 15px Figtree,sans-serif;padding:10px 12px;border-radius:8px;min-height:44px;cursor:pointer}
+.tab[aria-selected=true]{color:#fff;background:#ffffff1a}
+main{max-width:640px;margin:auto;padding:12px}
+.panel{background:#ffffff12;border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:#ffffffb8;margin:8px 0 4px}
+input,select,textarea{width:100%;font:16px Figtree,sans-serif;padding:10px 12px;border-radius:8px;border:1px solid #ffffff33;background:var(--top);color:#fff}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.seg{display:flex;gap:4px;background:var(--top);border-radius:10px;padding:4px}
+.seg button{flex:1}
+details summary{cursor:pointer;font-size:14px;color:#ffffffc8;margin-top:10px;min-height:32px}
+.btn{font:600 15px Figtree,sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:0;cursor:pointer;background:var(--acc);color:#001935;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.ghost{background:#ffffff1a;color:#fff}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.5}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.note{font-size:13px;color:#ffffffa0;margin:6px 0 0}
+.status{font-size:14px;color:#ffffffc0;margin:8px 2px}
+.banner{background:#00b8ff22;border:1px solid #00b8ff66;border-radius:12px;padding:12px;margin-bottom:12px}
+.sess{display:flex;gap:6px;align-items:center;padding:8px 0;border-top:1px solid #ffffff1a;flex-wrap:wrap}
+.sess:first-of-type{border-top:0}
+.sess .t{flex:1 1 200px;font-size:15px}
+.sess .t small{display:block;color:#ffffff90;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1px solid #ffffff40;border-radius:999px;padding:6px 12px;min-height:36px;background:none;color:#fff;font:14px Figtree,sans-serif;cursor:pointer}
+.chip small{opacity:.7}
+.chip[data-s="1"]{background:var(--acc);color:#001935;border-color:var(--acc)}
+.chip[data-s="2"]{background:var(--pink);color:#fff;border-color:var(--pink)}
+.chip[data-s="3"]{text-decoration:line-through;opacity:.65;border-style:dashed}
+.card{background:var(--card);color:var(--ink);border-radius:12px;margin:0 0 14px;overflow:hidden;scroll-margin-top:70px}
+.ch{display:flex;justify-content:space-between;gap:8px;padding:10px 14px;font-size:14px;border-bottom:1px solid var(--line)}
+.ch a{color:var(--ink);font-weight:800;text-decoration:none}
+.ch a.d{color:var(--mute);font-weight:400;white-space:nowrap}
+.cb{padding:10px 14px;overflow-wrap:anywhere}
+.cb img,.cb video{max-width:100%;height:auto;display:block;margin:6px auto;border-radius:4px}
+.cb blockquote{margin:8px 0;padding-left:12px;border-left:3px solid var(--line)}
+.cb a{color:var(--link)}
+.cb h3{margin:4px 0 8px;font-size:20px;line-height:1.2}
+.tags{padding:0 14px 6px;display:flex;flex-wrap:wrap;gap:2px 10px}
+.tags button{background:none;border:0;color:var(--mute);font:14px Figtree,sans-serif;padding:4px 0;cursor:pointer}
+.tags button:hover{color:var(--link)}
+.cf{display:flex;gap:8px;padding:8px 14px 12px;align-items:center;flex-wrap:wrap}
+.cf .n{color:var(--mute);font-size:14px;margin-right:auto}
+.save,.open{background:var(--chip);color:var(--ink)}
+.save.on{background:var(--pink);color:#fff}
+.empty{text-align:center;color:#ffffffa0;padding:40px 12px}
+.viewer{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
+.vbar{background:var(--top);border-bottom:1px solid #ffffff1a}
+.vbar .bar{gap:8px}
+#vTitle{flex:1;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.vhead{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.vhead b{font-size:20px;margin-right:auto}
+.jump{position:fixed;right:14px;bottom:18px;z-index:30;display:flex;flex-direction:column;gap:8px}
+.jump button{width:48px;height:48px;border-radius:50%;border:0;background:var(--acc);color:#001935;font:800 20px Figtree,sans-serif;box-shadow:0 4px 14px #0006;cursor:pointer}
+.jump button.alt{background:var(--top);color:#fff;border:1px solid #ffffff33}
+.hide{display:none!important}
+footer{text-align:center;color:#ffffff60;font-size:13px;padding:20px 20px 90px}
+@media(max-width:480px){.row{grid-template-columns:minmax(0,1fr)}.bar h1{font-size:17px}.tab{padding:10px 8px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <h1>Tumblr Search</h1>
+  <button class="tab" data-tab="search" aria-selected="true">Search</button>
+  <button class="tab" data-tab="saved" aria-selected="false">Saved <span id="savedCount"></span></button>
+  <button class="tab" data-tab="settings" aria-selected="false">Settings</button>
+</div></header>
+
+<main>
+<section id="v-search">
+  <div id="needKey" class="banner hide">Add your Tumblr API key in <b>Settings</b> first.</div>
+
+  <div class="panel">
+    <label for="smart">Tag finder: describe it in plain words</label>
+    <div style="display:flex;gap:8px"><input id="smart" placeholder="jungkook x reader" enterkeyhint="search"><button id="findBtn" class="btn" type="button">Find tags</button></div>
+    <div id="finder"></div>
+  </div>
+
+  <form id="f" class="panel" autocomplete="off">
+    <div class="seg">
+      <button type="button" class="tab" data-mode="tag" aria-selected="true">All of Tumblr</button>
+      <button type="button" class="tab" data-mode="blog" aria-selected="false">One blog</button>
+    </div>
+    <div id="blogRow" class="hide"><label for="blog">Blog name</label><input id="blog" placeholder="staff"></div>
+    <label for="tags" id="tagLbl">Tags (any of these, comma-separated)</label><input id="tags" placeholder="jungkook x reader, jeon jungkook x reader">
+    <label for="any2">Must also have one of (optional)</label><input id="any2" placeholder="x reader, reader insert">
+    <div class="row">
+      <div><label for="sort">Order</label><select id="sort"><option value="new">Newest first</option><option value="old">Oldest first</option></select></div>
+      <div><label for="date">Start from date (optional)</label><input id="date" type="date"></div>
+    </div>
+    <details><summary>More filters</summary>
+      <div class="row">
+        <div><label for="all">Must have all of</label><input id="all" placeholder="fluff, oneshot"></div>
+        <div><label for="not">Exclude tags</label><input id="not" placeholder="smut, ai art"></div>
+      </div>
+      <div class="row">
+        <div><label for="text">Text contains</label><input id="text" placeholder="words in post"></div>
+        <div><label for="type">Post type</label><select id="type"><option value="">Any</option><option>photo</option><option>text</option><option>quote</option><option>link</option><option>answer</option><option>video</option><option>audio</option><option>chat</option></select></div>
+      </div>
+    </details>
+    <div class="actions"><button class="btn" type="submit">Search</button></div>
+  </form>
+  <div id="resumeBox"></div>
+  <div id="recent" class="panel hide"><b>Your searches</b><div id="recentList"></div></div>
+  <div id="status" class="status" aria-live="polite"></div>
+  <div id="feed"></div>
+  <div id="sentinel" style="height:1px"></div>
+  <div class="actions" style="justify-content:center"><button id="more" class="btn ghost hide" type="button">Load more</button></div>
+</section>
+
+<section id="v-saved" class="hide">
+  <div class="panel"><b>Saved in this app</b><p class="note">Stored only in this browser. Back them up with Export in Settings.</p>
+    <label for="savedFilter">Filter saved posts</label><input id="savedFilter" placeholder="blog, tag or text">
+  </div>
+  <div id="savedFeed"></div>
+</section>
+
+<section id="v-settings" class="hide">
+  <div class="panel">
+    <label for="key">Tumblr API key (OAuth consumer key)</label>
+    <input id="key" placeholder="paste consumer key">
+    <p class="note">From tumblr.com/oauth/apps. Stays in this browser.</p>
+    <div class="actions"><button id="saveKey" class="btn" type="button">Save key</button></div>
+  </div>
+  <div class="panel">
+    <label for="theme">Theme</label>
+    <select id="theme"><option value="auto">Match phone</option><option value="light">Light (classic)</option><option value="dark">Dark</option></select>
+  </div>
+  <div class="panel">
+    <b>Backup</b>
+    <p class="note">Export copies saved posts and search bookmarks as JSON. Paste JSON and Import to restore.</p>
+    <textarea id="io" rows="5" placeholder="Exported JSON appears here"></textarea>
+    <div class="actions">
+      <button id="exp" class="btn ghost" type="button">Export</button>
+      <button id="copy" class="btn ghost" type="button">Copy</button>
+      <button id="imp" class="btn ghost" type="button">Import</button>
+    </div>
+    <p id="ioMsg" class="note"></p>
+  </div>
+</section>
+<footer>v0.2.0 · read-only, uses Tumblr's public API</footer>
+</main>
+
+<div id="viewer" class="viewer hide">
+  <div class="vbar"><div class="bar">
+    <button id="vBack" class="btn sm ghost" type="button">‹ Back</button>
+    <span id="vTitle"></span>
+    <button id="vClose" class="btn sm ghost" type="button" aria-label="Close viewer">✕</button>
+  </div></div>
+  <div id="vBody" class="vbody"><main id="vInner"></main></div>
+</div>
+
+<div class="jump">
+  <button id="prevBtn" class="alt" type="button" aria-label="Previous post">↑</button>
+  <button id="nextBtn" type="button" aria-label="Next post">↓</button>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc = encodeURIComponent;
+const NOW = () => Math.floor(Date.now() / 1000);
+const API = 'https://api.tumblr.com/v2';
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d }catch(e){ return d } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch(e){ status('Could not save to browser storage (full or blocked).') } }
+};
+let KEY = store.get('tb_key', '');
+let sessions = store.get('tb_sessions', {});
+let saved = store.get('tb_saved', []);
+let mode = 'tag', curTab = 'search';
+let S = null;
+const ak = () => 'api_key=' + enc(KEY);
+const idOf = p => String(p.id_string || p.id);
+const blogPath = b => enc(b.includes('.') ? b : b + '.tumblr.com');
+function status(m){ $('#status').textContent = m }
+
+/* ---------- JSONP (Tumblr GET endpoints support it, so no CORS problems) ---------- */
+let cbn = 0;
+function jsonp(url){
+  return new Promise((res, rej) => {
+    const name = '__tb' + (++cbn), sc = document.createElement('script');
+    const done = () => { delete window[name]; sc.remove(); clearTimeout(t) };
+    const t = setTimeout(() => { done(); rej(new Error('Request timed out')) }, 15000);
+    window[name] = d => { done(); (d && d.meta && d.meta.status === 200) ? res(d.response) : rej(new Error((d && d.meta && d.meta.msg) || 'API error')) };
+    sc.onerror = () => { done(); rej(new Error('Network error, or bad API key / blog name')) };
+    sc.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + name;
+    document.body.appendChild(sc);
+  });
+}
+
+/* ---------- sanitizing + rendering ---------- */
+function clean(html){
+  const d = new DOMParser().parseFromString(html || '', 'text/html');
+  d.querySelectorAll('script,style,iframe,object,embed,form,link,meta,base').forEach(e => e.remove());
+  d.body.querySelectorAll('*').forEach(el => {
+    [...el.attributes].forEach(a => {
+      const n = a.name.toLowerCase();
+      if (n.startsWith('on') || n === 'style') el.removeAttribute(a.name);
+      else if (/^(href|src|poster)$/.test(n) && /^\s*(javascript|data:text)/i.test(a.value)) el.removeAttribute(a.name);
+    });
+    if (el.tagName === 'A'){ el.target = '_blank'; el.rel = 'noopener noreferrer' }
+    if (el.tagName === 'IMG'){ el.loading = 'lazy'; el.removeAttribute('width'); el.removeAttribute('height') }
+    if (el.tagName === 'VIDEO'){ el.controls = true; el.removeAttribute('autoplay') }
+  });
+  return d.body.innerHTML;
+}
+function bestPhoto(ph){ const s = (ph.alt_sizes || []).find(x => x.width <= 1280); return (s || ph.original_size || {}).url || '' }
+function bodyHTML(p){
+  switch (p.type){
+    case 'photo': return (p.photos || []).map(ph => `<img src="${esc(bestPhoto(ph))}" alt="" loading="lazy">`).join('') + clean(p.caption);
+    case 'text': return (p.title ? `<h3>${esc(p.title)}</h3>` : '') + clean(p.body);
+    case 'quote': return `<blockquote>${clean(p.text)}</blockquote>` + clean(p.source);
+    case 'link': return `<h3><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.title || p.url)}</a></h3>` + clean(p.description);
+    case 'answer': return `<blockquote><b>${esc(p.asking_name || 'Anonymous')}</b> asked: ${clean(p.question)}</blockquote>` + clean(p.answer);
+    case 'chat': return (p.dialogue || []).map(l => `<p><b>${esc(l.label)}</b> ${esc(l.phrase)}</p>`).join('');
+    case 'video': return (p.thumbnail_url ? `<img src="${esc(p.thumbnail_url)}" alt="" loading="lazy">` : '') + '<p><i>Video: open on Tumblr to play.</i></p>' + clean(p.caption);
+    case 'audio': return `<p><i>Audio${p.track_name ? ': ' + esc(p.track_name) : ''}</i></p>` + clean(p.caption);
+    default: return clean(p.summary);
+  }
+}
+function slim(p){
+  return { id: idOf(p), blog: p.blog_name, url: p.post_url, ts: p.timestamp, type: p.type,
+    tags: p.tags || [], notes: p.note_count || 0, html: bodyHTML(p).slice(0, 60000), savedAt: Date.now() };
+}
+const isSaved = id => saved.some(s => s.id === id);
+const fmtDate = ts => new Date(ts * 1000).toLocaleDateString(undefined, {year:'numeric', month:'short', day:'numeric'});
+function cardHTML(s){
+  const on = isSaved(s.id);
+  return `<article class="card" data-id="${esc(s.id)}" data-ts="${+s.ts||0}" data-si="${s.si ?? ''}" data-pos="${s.pos ?? ''}">
+    <div class="ch"><a href="https://${esc(s.blog)}.tumblr.com/">${esc(s.blog)}</a><a class="d" href="${esc(s.url)}">${fmtDate(s.ts)}</a></div>
+    <div class="cb">${s.html}</div>
+    <div class="tags">${s.tags.map(t => `<button type="button" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>
+    <div class="cf"><span class="n">${(+s.notes).toLocaleString()} notes</span>
+      <button type="button" class="btn sm save ${on ? 'on' : ''}" data-save="${esc(s.id)}">${on ? 'Saved' : 'Save'}</button>
+      <a class="btn sm open" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Tumblr ↗</a></div>
+  </article>`;
+}
+
+/* ---------- streams: one per tag; merged by time ---------- */
+const tagURL = (tag, before, limit) => `${API}/tagged?${ak()}&tag=${enc(tag)}&limit=${limit || 20}` + (before ? '&before=' + before : '');
+class TagNewest {
+  constructor(tag, before){ this.tag = tag; this.before = before || null; this.done = false }
+  async next(){
+    const r = await jsonp(tagURL(this.tag, this.before));
+    if (!r.length){ this.done = true; return [] }
+    const min = Math.min(...r.map(p => p.timestamp));
+    if (this.before && min >= this.before){ this.done = true; return [] }
+    this.before = min; this.frontier = min;
+    r.forEach(p => p._pos = p.timestamp);
+    return r.sort((a, b) => b.timestamp - a.timestamp);
+  }
+  cursor(){ return this.before }
+}
+// Tumblr's tag endpoint only pages backwards in time, so oldest-first walks forward in adaptive time windows.
+class TagOldest {
+  constructor(tag, after){ this.tag = tag; this.T = after ?? null; this.W = 30 * 86400; this.done = false }
+  async next(){
+    if (this.T === null){
+      status(`Finding the oldest #${this.tag} post…`);
+      let lo = 1167609600, hi = NOW();
+      if (!(await jsonp(tagURL(this.tag, hi + 1, 1))).length){ this.done = true; return [] }
+      while (hi - lo > 86400){ const mid = Math.floor((lo + hi) / 2); if ((await jsonp(tagURL(this.tag, mid, 1))).length) hi = mid; else lo = mid }
+      this.T = lo - 1;
+    }
+    for (let i = 0; i < 14; i++){
+      const now = NOW();
+      if (this.T >= now){ this.done = true; return [] }
+      const before = Math.min(this.T + this.W + 1, now + 1);
+      const r = await jsonp(tagURL(this.tag, before));
+      const nw = r.filter(p => p.timestamp > this.T);
+      if (r.length === 20 && nw.length === 20 && this.W > 60){ this.W = Math.max(60, Math.min(...nw.map(p => p.timestamp)) - this.T); continue }
+      if (nw.length){
+        nw.sort((a, b) => a.timestamp - b.timestamp);
+        this.T = nw[nw.length - 1].timestamp; this.frontier = this.T;
+        if (nw.length < 8) this.W *= 3;
+        nw.forEach(p => p._pos = p.timestamp);
+        return nw;
+      }
+      if (before > now){ this.done = true; return [] }
+      this.T = before - 1; this.W *= 4;
+    }
+    this.frontier = this.T; return [];
+  }
+  cursor(){ return this.T }
+}
+class BlogNewest {
+  constructor(blog, tag, type, off){ Object.assign(this, { blog, tag, type, off: off || 0, done: false }) }
+  url(off, limit){ return `${API}/blog/${blogPath(this.blog)}/posts${this.type ? '/' + this.type : ''}?${ak()}&limit=${limit}&offset=${off}${this.tag ? '&tag=' + enc(this.tag) : ''}` }
+  async next(){
+    const r = await jsonp(this.url(this.off, 20)), ps = r.posts || [];
+    ps.forEach((p, i) => p._pos = this.off + i);
+    this.off += ps.length; this.total = r.total_posts || 0;
+    if (!ps.length || this.off >= this.total) this.done = true;
+    if (ps.length) this.frontier = ps[ps.length - 1].timestamp;
+    return ps;
+  }
+  cursor(){ return this.off }
+}
+class BlogOldest extends BlogNewest {
+  constructor(blog, tag, type, rev){ super(blog, tag, type, 0); this.rev = rev || 0; this.total = null }
+  async next(){
+    if (this.total === null) this.total = (await jsonp(this.url(0, 1))).total_posts || 0;
+    if (this.rev >= this.total){ this.done = true; return [] }
+    let off = this.total - this.rev - 20, lim = 20;
+    if (off < 0){ lim += off; off = 0 }
+    const ps = ((await jsonp(this.url(off, lim))).posts || []).slice().reverse();
+    ps.forEach((p, i) => p._pos = this.rev + i);
+    this.rev += ps.length;
+    if (!ps.length || this.rev >= this.total) this.done = true;
+    if (ps.length) this.frontier = ps[ps.length - 1].timestamp;
+    return ps;
+  }
+  cursor(){ return this.rev }
+}
+function makeStreams(q, from){
+  const tags = q.tags.length ? q.tags : [''];
+  return tags.map((t, si) => {
+    if (q.mode === 'tag'){
+      if (q.sort === 'old') return new TagOldest(t, from.anchor ? from.anchor.ts - 1 : from.day ? from.day - 1 : null);
+      return new TagNewest(t, from.anchor ? from.anchor.ts + 1 : from.day ? from.day + 86400 : null);
+    }
+    const p = from.anchor && from.anchor.pos ? (from.anchor.pos[si] || 0) : 0;
+    return q.sort === 'old' ? new BlogOldest(q.blog, t, q.type, p) : new BlogNewest(q.blog, t, q.type, p);
+  });
+}
+
+/* ---------- query ---------- */
+const list = v => v.split(',').map(x => x.trim().toLowerCase().replace(/^#/, '')).filter(Boolean);
+function readForm(){
+  return { mode, blog: $('#blog').value.trim().replace(/^@/, '').replace(/\.tumblr\.com.*$/, ''), tags: list($('#tags').value),
+    any2: list($('#any2').value), all: list($('#all').value), not: list($('#not').value),
+    text: $('#text').value.trim().toLowerCase(), type: $('#type').value, sort: $('#sort').value };
+}
+function upgrade(q){
+  if (q.tags) return q;
+  return { mode: q.mode, blog: q.blog || '', tags: q.tag ? [q.tag.toLowerCase()] : [], any2: [], all: q.also || [], not: q.not || [], text: q.text || '', type: q.type || '', sort: 'new' };
+}
+const keyOf = q => JSON.stringify([q.mode, q.blog.toLowerCase(), [...q.tags].sort(), [...q.any2].sort(), q.all, q.not, q.text, q.type, q.sort]);
+const label = q => (q.mode === 'blog' ? '@' + q.blog + ' ' : '') + q.tags.map(t => '#' + t).join(' or ')
+  + (q.any2.length ? ' + one of ' + q.any2.map(t => '#' + t).join('/') : '') + (q.all.length ? ' +' + q.all.join(' +') : '')
+  + (q.not.length ? ' −' + q.not.join(' −') : '') + (q.text ? ` "${q.text}"` : '') + (q.type ? ' [' + q.type + ']' : '') + (q.sort === 'old' ? ' · oldest first' : '');
+function matches(p, q){
+  const tags = (p.tags || []).map(t => t.toLowerCase());
+  if (q.type && p.type !== q.type) return false;
+  if (q.all.some(t => !tags.includes(t))) return false;
+  if (q.not.some(t => tags.includes(t))) return false;
+  if (q.any2.length && !q.any2.some(t => tags.includes(t))) return false;
+  if (q.text){
+    const blob = [p.title, p.body, p.caption, p.text, p.source, p.description, p.question, p.answer, p.summary, tags.join(' ')].join(' ');
+    if (!new DOMParser().parseFromString(blob, 'text/html').body.textContent.toLowerCase().includes(q.text)) return false;
+  }
+  return true;
+}
+
+/* ---------- search + merge ---------- */
+function start(q, from){
+  S = { q, key: keyOf(q), dir: q.sort === 'old' ? 'old' : 'new', streams: makeStreams(q, from), buf: [], done: false, loading: false, shown: 0, scanned: 0, seen: new Set() };
+  $('#feed').innerHTML = ''; $('#resumeBox').innerHTML = '';
+  const sess = sessions[S.key] || { created: Date.now() };
+  sess.q = q; sess.updated = Date.now(); sessions[S.key] = sess; store.set('tb_sessions', sessions);
+  renderRecent(); loadPage();
+}
+async function loadPage(){
+  if (!S || S.loading || S.done) return;
+  if (!KEY){ $('#needKey').classList.remove('hide'); return }
+  const me = S; me.loading = true; status('Loading…');
+  let fetches = 0, hits = 0;
+  const newer = me.dir === 'new';
+  try {
+    while (S === me){
+      const act = me.streams.filter(s => !s.done);
+      if (act.length){
+        const pick = act.find(s => s.frontier === undefined) || act.reduce((a, b) => (newer ? b.frontier > a.frontier : b.frontier < a.frontier) ? b : a);
+        const ps = await pick.next(); fetches++; me.scanned += ps.length;
+        const si = me.streams.indexOf(pick);
+        ps.forEach(p => { p._si = si; me.buf.push(p) });
+      }
+      const live = me.streams.filter(s => !s.done);
+      let out = [];
+      if (me.streams.length === 1 || !live.length){ out = me.buf; me.buf = [] }
+      else if (!live.some(s => s.frontier === undefined)){
+        const safe = newer ? Math.max(...live.map(s => s.frontier)) : Math.min(...live.map(s => s.frontier));
+        const keep = [];
+        me.buf.forEach(p => ((newer ? p.timestamp >= safe : p.timestamp <= safe) ? out : keep).push(p));
+        me.buf = keep;
+      }
+      if (me.streams.length > 1) out.sort((a, b) => newer ? b.timestamp - a.timestamp : a.timestamp - b.timestamp);
+      const show = out.filter(p => { const id = idOf(p); if (me.seen.has(id)) return false; me.seen.add(id); return matches(p, me.q) });
+      if (show.length && S === me){
+        $('#feed').insertAdjacentHTML('beforeend', show.map(p => cardHTML({ ...slim(p), si: p._si, pos: p._pos })).join(''));
+        me.shown += show.length; hits += show.length;
+      }
+      if (!live.length && !me.buf.length){ me.done = true; break }
+      if (hits >= 3 || fetches >= 10) break;
+    }
+  } catch (e){ me.loading = false; if (S === me){ status('Error: ' + e.message); $('#more').classList.remove('hide') } return }
+  me.loading = false;
+  if (S !== me) return;
+  $('#more').classList.toggle('hide', me.done);
+  status(`${me.shown} shown · ${me.scanned} scanned` + (me.done ? ' · end of results' : ''));
+  if (!me.shown && me.done) $('#feed').innerHTML = '<p class="empty">No posts matched.</p>';
+}
+
+/* ---------- remember where you are ---------- */
+let scrollT = 0;
+function saveAnchor(){
+  if (!S || curTab !== 'search' || V.length) return;
+  const top = $('header').offsetHeight + 4;
+  const cards = [...$('#feed').querySelectorAll('.card')];
+  const i = cards.findIndex(c => c.getBoundingClientRect().bottom > top);
+  if (i < 0) return;
+  const sess = sessions[S.key]; if (!sess) return;
+  const card = cards[i];
+  const pos = S.streams.map((s, si) => {
+    const c = cards.slice(i).find(c => c.dataset.si === String(si)); if (c) return +c.dataset.pos;
+    const b = S.buf.find(p => p._si === si); return b ? b._pos : s.cursor();
+  });
+  sess.anchor = { id: card.dataset.id, ts: +card.dataset.ts, pos };
+  sess.updated = Date.now(); store.set('tb_sessions', sessions);
+}
+addEventListener('scroll', () => { clearTimeout(scrollT); scrollT = setTimeout(saveAnchor, 400) }, { passive: true });
+function resumeFrom(sess){ start(sess.q, { anchor: sess.anchor }); status('Resumed at ' + fmtDate(sess.anchor.ts)) }
+function renderRecent(){
+  Object.values(sessions).forEach(s => s.q = upgrade(s.q));
+  const arr = Object.entries(sessions).sort((a, b) => b[1].updated - a[1].updated).slice(0, 12);
+  $('#recent').classList.toggle('hide', !arr.length);
+  $('#recentList').innerHTML = arr.map(([k, s]) => `<div class="sess"><div class="t">${esc(label(s.q))}<small>${s.anchor ? 'Left off at a post from ' + fmtDate(s.anchor.ts) : 'No position yet'}</small></div>
+    ${s.anchor ? `<button class="btn sm" data-resume="${esc(k)}" type="button">Resume</button>` : ''}
+    <button class="btn sm ghost" data-fresh="${esc(k)}" type="button">${s.q.sort === 'old' ? 'From start' : 'Newest'}</button>
+    <button class="btn sm ghost" data-del="${esc(k)}" type="button" aria-label="Delete">✕</button></div>`).join('');
+}
+function fillForm(q){
+  setMode(q.mode); $('#blog').value = q.blog; $('#tags').value = q.tags.join(', '); $('#any2').value = q.any2.join(', ');
+  $('#all').value = q.all.join(', '); $('#not').value = q.not.join(', '); $('#text').value = q.text; $('#type').value = q.type; $('#sort').value = q.sort || 'new';
+  $('#date').value = '';
+}
+const blankQ = o => Object.assign({ mode: 'tag', blog: '', tags: [], any2: [], all: [], not: [], text: '', type: '', sort: $('#sort').value || 'new' }, o);
+function tagSearch(tag){ fillForm(blankQ({ tags: [tag.toLowerCase()] })); showTab('search'); scrollTo(0, 0); $('#f').requestSubmit() }
+
+/* ---------- tag finder (no AI: samples posts and counts co-occurring tags) ---------- */
+const STOP = new Set(['x', 'and', 'the', 'a', 'an', 'of', 'with', 'for', 'to', 'in', 'my', 'on']);
+const READER = ['reader', 'you', 'yn', 'y/n', 'reader insert', 'x reader', 'xreader', 'x you'];
+const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+function lev(a, b){
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+let F = null; // finder state
+async function findTags(){
+  if (!KEY){ $('#needKey').classList.remove('hide'); return }
+  const phrase = $('#smart').value.trim().toLowerCase().replace(/^#/, '').replace(/\s+/g, ' ');
+  if (!phrase) return;
+  const parts = phrase.split(/\s+(?:x|and|with)\s+|\s*[\/&+,]\s*/).map(s => s.trim()).filter(Boolean);
+  const readerish = parts.some(p => READER.includes(p));
+  let seeds = [phrase, ...parts];
+  if (readerish) seeds.push('x reader', 'reader insert');
+  seeds = [...new Set(seeds)].slice(0, 6);
+  const tokens = [...new Set(parts.flatMap(p => p.split(/\s+/)))].filter(t => t.length >= 2 && !STOP.has(t)).map(norm).filter(t => t.length >= 2);
+  $('#finder').innerHTML = '<p class="note">Sampling posts…</p>';
+  const counts = new Map(), seedHits = {}, seen = new Set();
+  let total = 0;
+  try {
+    for (const s of seeds){
+      let before = null, n = 0;
+      for (let pg = 0; pg < 2; pg++){
+        const r = await jsonp(tagURL(s, before));
+        if (!r.length) break;
+        n += r.length; before = Math.min(...r.map(p => p.timestamp));
+        r.forEach(p => {
+          const id = idOf(p); if (seen.has(id)) return; seen.add(id); total++;
+          new Set((p.tags || []).map(t => t.toLowerCase().trim()).filter(Boolean)).forEach(t => counts.set(t, (counts.get(t) || 0) + 1));
+        });
+        if (r.length < 20) break;
+      }
+      seedHits[s] = n;
+    }
+  } catch (e){ $('#finder').innerHTML = `<p class="note">Error: ${esc(e.message)}</p>`; return }
+  const related = t => {
+    const n = norm(t), words = t.split(/[\s\-_/]+/).map(norm);
+    if (readerish && words.some(w => ['reader', 'you', 'yn', 'insert', 'xreader'].includes(w))) return true;
+    return tokens.some(k => (k.length >= 3 && n.includes(k)) || (k.length >= 5 && words.some(w => w.length >= 4 && lev(w, k) <= 1)));
+  };
+  const ranked = [...counts.entries()].filter(([t]) => !seeds.includes(t)).sort((a, b) => b[1] - a[1]);
+  const close = ranked.filter(([t]) => related(t)).slice(0, 24);
+  const often = ranked.filter(([t, c]) => !related(t) && c >= 3 && c / Math.max(total, 1) >= 0.08).slice(0, 10);
+  const state = {};
+  if (seedHits[phrase]) state[phrase] = 1;
+  else parts.forEach((p, i) => { if (seedHits[p]) state[p] = i === 0 ? 1 : 2 });
+  F = { state, seeds, seedHits, close, often, total };
+  renderFinder();
+}
+function renderFinder(){
+  if (!F) return;
+  const chip = (t, c) => `<button type="button" class="chip" data-chip="${esc(t)}" data-s="${F.state[t] || 0}">#${esc(t)} <small>${c}</small></button>`;
+  $('#finder').innerHTML = `<p class="note">Sampled ${F.total} posts. Tap a tag to cycle: <b style="color:var(--acc)">Main</b> (any of these) → <b style="color:var(--pink)">Also</b> (must also have one of these) → Exclude → off.</p>
+    <label>Your words as tags (posts found)</label><div class="chips">${F.seeds.map(s => chip(s, F.seedHits[s] || 0)).join('')}</div>
+    ${F.close.length ? `<label>Matching tags people use (times seen)</label><div class="chips">${F.close.map(([t, c]) => chip(t, c)).join('')}</div>` : ''}
+    ${F.often.length ? `<label>Often tagged alongside</label><div class="chips">${F.often.map(([t, c]) => chip(t, c)).join('')}</div>` : ''}
+    <div class="actions"><button id="useChips" class="btn" type="button">Search with these</button><button id="clearChips" class="btn ghost" type="button">Clear</button></div>`;
+}
+function useChips(){
+  const pick = n => Object.keys(F.state).filter(t => F.state[t] === n);
+  let main = pick(1), also = pick(2);
+  if (!main.length && also.length){ main = [also.shift()] }
+  if (!main.length){ status('Pick at least one Main tag.'); return }
+  fillForm(blankQ({ tags: main.slice(0, 6), any2: also, not: pick(3) }));
+  $('#f').requestSubmit();
+}
+
+/* ---------- in-app viewer for linked posts/blogs ---------- */
+const V = [];
+const RESERVED = new Set(['dashboard','explore','settings','likes','inbox','login','register','help','about','policy','docs','oauth','apps','search','tagged','blog','following','new','activity','communities','account','privacy','developers','abuse','security','jobs','themes','logout','reblog','safe-mode','terms','support','onboarding','tips','tv','live','shop','premium','domains','changes','messages','notifications']);
+function route(href){
+  let u; try { u = new URL(href, location.href) } catch (e){ return null }
+  const h = u.hostname.toLowerCase();
+  if (h === 't.umblr.com'){ const z = u.searchParams.get('z'); return z ? route(z) : null }
+  const seg = u.pathname.split('/').filter(Boolean).map(s => { try { return decodeURIComponent(s) } catch (e){ return s } });
+  const tagOf = s => s.replace(/-/g, ' ');
+  if (h === 'www.tumblr.com' || h === 'tumblr.com'){
+    if ((seg[0] === 'tagged' || seg[0] === 'search') && seg[1]) return { kind: 'tag', tag: tagOf(seg[1]) };
+    if (seg[0] === 'blog' && seg[1] === 'view' && seg[2]) return /^\d+$/.test(seg[3] || '') ? { kind: 'post', blog: seg[2], id: seg[3] } : { kind: 'blog', blog: seg[2] };
+    const b = (seg[0] || '').replace(/^@/, '');
+    if (!b || RESERVED.has(b)) return null;
+    if (/^\d+$/.test(seg[1] || '')) return { kind: 'post', blog: b, id: seg[1] };
+    return { kind: 'blog', blog: b };
+  }
+  const m = h.match(/^([a-z0-9-]+)\.tumblr\.com$/);
+  if (m && !['www', 'api', 'media', 'static', 'assets', 'secure', 'help', 'embed', 't', 'staff-help'].includes(m[1])){
+    if (seg[0] === 'post' && /^\d+$/.test(seg[1] || '')) return { kind: 'post', blog: m[1], id: seg[1] };
+    if (seg[0] === 'tagged' && seg[1]) return { kind: 'tag', tag: tagOf(seg[1]) };
+    return { kind: 'blog', blog: m[1] };
+  }
+  return null;
+}
+function vRender(keepScroll){
+  const e = V[V.length - 1];
+  if (!e){ $('#viewer').classList.add('hide'); document.body.style.overflow = ''; return }
+  $('#viewer').classList.remove('hide'); document.body.style.overflow = 'hidden';
+  $('#vTitle').textContent = e.title;
+  $('#vBack').textContent = V.length > 1 ? '‹ Back' : '‹ Results';
+  const st = $('#vBody').scrollTop;
+  $('#vInner').innerHTML = e.html();
+  $('#vBody').scrollTop = keepScroll ? st : (e.scroll || 0);
+}
+function vPush(e){
+  if (V.length) V[V.length - 1].scroll = $('#vBody').scrollTop;
+  saveAnchor();
+  V.push(e); history.pushState({ tbv: V.length }, '');
+  vRender(false); e.load();
+}
+addEventListener('popstate', ev => {
+  const d = (ev.state && ev.state.tbv) || 0;
+  if (d < V.length){ V.length = d; vRender(false) }
+});
+function vCloseAll(){ const n = V.length; if (!n) return; V.length = 0; vRender(false); history.go(-n) }
+$('#vBack').onclick = () => history.back();
+$('#vClose').onclick = vCloseAll;
+function openPost(blog, id){
+  const e = { title: blog, cards: '', msg: 'Loading…', html(){ return this.cards || `<p class="empty">${esc(this.msg)}</p>` } };
+  e.load = async () => {
+    try {
+      const r = await jsonp(`${API}/blog/${blogPath(blog)}/posts?${ak()}&id=${enc(id)}`);
+      const p = (r.posts || [])[0];
+      if (p) e.cards = cardHTML(slim(p)) + `<div class="actions" style="justify-content:center"><button class="btn ghost" type="button" data-blog="${esc(p.blog_name)}">More from ${esc(p.blog_name)}</button></div>`;
+      else e.msg = 'Post not found (deleted or private).';
+    } catch (err){ e.msg = err.message }
+    if (V[V.length - 1] === e) vRender(true);
+  };
+  vPush(e);
+}
+function openBlog(blog){
+  const st = new BlogNewest(blog, '', '', 0);
+  const e = { title: blog, cards: '', busy: false, err: '',
+    html(){ return `<div class="vhead"><b>${esc(blog)}</b><button class="btn sm ghost" type="button" data-searchblog="${esc(blog)}">Search this blog</button></div>`
+      + (this.cards || (this.err ? '' : '<p class="empty">Loading…</p>')) + (this.err ? `<p class="empty">${esc(this.err)}</p>` : '')
+      + (st.done || this.err ? '' : '<div class="actions" style="justify-content:center"><button class="btn ghost" type="button" data-vmore>Load more</button></div>') } };
+  e.load = async () => {
+    if (e.busy || st.done) return; e.busy = true;
+    try { const ps = await st.next(); e.cards += ps.map(p => cardHTML(slim(p))).join('') }
+    catch (err){ e.err = err.message }
+    e.busy = false;
+    if (V[V.length - 1] === e) vRender(true);
+  };
+  vPush(e);
+}
+$('#vBody').addEventListener('scroll', () => {
+  const b = $('#vBody'), e = V[V.length - 1];
+  if (e && e.cards !== undefined && b.scrollHeight - b.scrollTop - b.clientHeight < 1500 && e.load && !e.busy && $('[data-vmore]')) e.load();
+}, { passive: true });
+
+/* ---------- next / previous post ---------- */
+function jump(dir){
+  const inV = V.length > 0;
+  const root = inV ? $('#vInner') : $(curTab === 'saved' ? '#savedFeed' : '#feed');
+  const off = (inV ? $('.vbar') : $('header')).getBoundingClientRect().bottom + 6;
+  const cards = [...root.querySelectorAll('.card')];
+  const t = dir > 0 ? cards.find(c => c.getBoundingClientRect().top > off + 2)
+                    : cards.reverse().find(c => c.getBoundingClientRect().top < off - 2);
+  if (!t){ if (dir > 0 && !inV && curTab === 'search') loadPage(); return }
+  const dy = t.getBoundingClientRect().top - off;
+  const smooth = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  (inV ? $('#vBody') : window).scrollBy({ top: dy, behavior: smooth });
+}
+$('#nextBtn').onclick = () => jump(1);
+$('#prevBtn').onclick = () => jump(-1);
+document.addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'j') jump(1); else if (e.key === 'k') jump(-1);
+  else if (e.key === 'Escape' && V.length) history.back();
+});
+
+/* ---------- events ---------- */
+function setMode(m){
+  mode = m;
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-selected', b.dataset.mode === m));
+  $('#blogRow').classList.toggle('hide', m !== 'blog');
+  $('#tagLbl').textContent = m === 'blog' ? 'Tags on that blog (optional, any of these)' : 'Tags (any of these, comma-separated)';
+}
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+
+$('#f').addEventListener('submit', e => {
+  e.preventDefault();
+  const q = readForm();
+  if (q.mode === 'tag' && !q.tags.length) return status('Enter at least one tag.');
+  if (q.mode === 'blog' && !q.blog) return status('Enter a blog name.');
+  if (q.tags.length > 6){ q.tags = q.tags.slice(0, 6); status('Using the first 6 tags.') }
+  const d = $('#date').value;
+  if (d && q.mode === 'tag'){ const [y, m, dd] = d.split('-').map(Number); return start(q, { day: Math.floor(new Date(y, m - 1, dd) / 1000) }) }
+  const sess = sessions[keyOf(q)];
+  if (sess && sess.anchor){
+    $('#feed').innerHTML = ''; status(''); S = null; $('#more').classList.add('hide');
+    $('#resumeBox').innerHTML = `<div class="banner">You've been here before. Last spot: a post from <b>${fmtDate(sess.anchor.ts)}</b>.
+      <div class="actions"><button class="btn" id="rb1" type="button">Resume there</button><button class="btn ghost" id="rb2" type="button">${q.sort === 'old' ? 'Start from oldest' : 'Start from newest'}</button></div></div>`;
+    $('#rb1').onclick = () => resumeFrom(sess);
+    $('#rb2').onclick = () => start(q, {});
+  } else start(q, {});
+});
+$('#findBtn').onclick = findTags;
+$('#smart').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); findTags() } });
+
+// links inside posts: Tumblr posts/blogs open in the in-app viewer
+document.addEventListener('click', e => {
+  const a = e.target.closest('a');
+  if (!a || !a.closest('.cb, .ch')) return;
+  const r = route(a.getAttribute('href') || '');
+  if (!r) return;
+  e.preventDefault();
+  if (r.kind === 'post') openPost(r.blog, r.id);
+  else if (r.kind === 'blog') openBlog(r.blog);
+  else { vCloseAll(); tagSearch(r.tag) }
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const d = t.dataset;
+  if (d.tab){ showTab(d.tab); return }
+  if (d.chip !== undefined){ F.state[d.chip] = ((F.state[d.chip] || 0) + 1) % 4; t.dataset.s = F.state[d.chip]; return }
+  if (t.id === 'useChips'){ useChips(); return }
+  if (t.id === 'clearChips'){ F = null; $('#finder').innerHTML = ''; return }
+  if (d.vmore !== undefined){ V[V.length - 1].load(); return }
+  if (d.blog){ openBlog(d.blog); return }
+  if (d.searchblog){ vCloseAll(); fillForm(blankQ({ mode: 'blog', blog: d.searchblog })); showTab('search'); scrollTo(0, 0); $('#tags').focus(); return }
+  if (d.save){
+    const id = d.save;
+    if (isSaved(id)) saved = saved.filter(s => s.id !== id);
+    else {
+      const c = t.closest('.card');
+      saved.unshift({ id, blog: c.querySelector('.ch a').textContent, url: c.querySelector('.ch a.d').getAttribute('href'), ts: +c.dataset.ts, type: '',
+        tags: [...c.querySelectorAll('.tags button')].map(b => b.dataset.tag), notes: parseInt(c.querySelector('.n').textContent.replace(/\D/g, '')) || 0,
+        html: c.querySelector('.cb').innerHTML, savedAt: Date.now() });
+    }
+    store.set('tb_saved', saved); syncSaveButtons(); if (curTab === 'saved') renderSaved(); return;
+  }
+  if (d.tag){ vCloseAll(); saveAnchor(); tagSearch(d.tag); return }
+  if (d.resume){ const s = sessions[d.resume]; fillForm(s.q); resumeFrom(s); return }
+  if (d.fresh){ const s = sessions[d.fresh]; fillForm(s.q); start(s.q, {}); return }
+  if (d.del){ delete sessions[d.del]; store.set('tb_sessions', sessions); renderRecent(); return }
+});
+function syncSaveButtons(){
+  document.querySelectorAll('[data-save]').forEach(b => { const on = isSaved(b.dataset.save); b.classList.toggle('on', on); b.textContent = on ? 'Saved' : 'Save' });
+  $('#savedCount').textContent = saved.length ? '(' + saved.length + ')' : '';
+}
+$('#more').onclick = loadPage;
+const io = new IntersectionObserver(en => { if (en[0].isIntersecting && S && !S.done && S.shown && curTab === 'search') loadPage() }, { rootMargin: '1200px' });
+io.observe($('#sentinel'));
+
+function showTab(name){
+  if (curTab === 'search') saveAnchor();
+  curTab = name;
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
+  ['search', 'saved', 'settings'].forEach(v => $('#v-' + v).classList.toggle('hide', v !== name));
+  $('.jump').classList.toggle('hide', name === 'settings');
+  if (name === 'saved') renderSaved();
+}
+function renderSaved(){
+  const f = $('#savedFilter').value.trim().toLowerCase();
+  const items = saved.filter(s => !f || (s.blog + ' ' + s.tags.join(' ') + ' ' + s.html.replace(/<[^>]+>/g, ' ')).toLowerCase().includes(f));
+  $('#savedFeed').innerHTML = items.length ? items.map(cardHTML).join('') : '<p class="empty">Nothing saved yet. Tap Save on any post.</p>';
+}
+$('#savedFilter').oninput = renderSaved;
+
+$('#key').value = KEY;
+$('#saveKey').onclick = () => { KEY = $('#key').value.trim(); store.set('tb_key', KEY); $('#needKey').classList.toggle('hide', !!KEY); status(KEY ? 'Key saved.' : ''); showTab('search') };
+$('#theme').value = document.documentElement.dataset.theme;
+$('#theme').onchange = e => { document.documentElement.dataset.theme = e.target.value; store.set('tb_theme', e.target.value) };
+$('#exp').onclick = () => { $('#io').value = JSON.stringify({ v: 2, saved, sessions }); $('#ioMsg').textContent = 'Exported ' + saved.length + ' saved posts.' };
+$('#copy').onclick = async () => { try { await navigator.clipboard.writeText($('#io').value); $('#ioMsg').textContent = 'Copied.' } catch (e){ $('#io').select(); $('#ioMsg').textContent = 'Select-all and copy manually.' } };
+$('#imp').onclick = () => {
+  try {
+    const d = JSON.parse($('#io').value);
+    const ids = new Set(saved.map(s => s.id));
+    (d.saved || []).forEach(s => { if (s && s.id && !ids.has(s.id)){ saved.push(s); ids.add(s.id) } });
+    Object.assign(sessions, d.sessions || {});
+    store.set('tb_saved', saved); store.set('tb_sessions', sessions); syncSaveButtons(); renderRecent();
+    $('#ioMsg').textContent = 'Imported. ' + saved.length + ' saved posts total.';
+  } catch (e){ $('#ioMsg').textContent = 'That is not valid export JSON.' }
+};
+
+history.replaceState({ tbv: 0 }, '');
+$('#needKey').classList.toggle('hide', !!KEY);
+setMode('tag'); renderRecent(); syncSaveButtons();
+}
+</script>
+</body>
+</html>
